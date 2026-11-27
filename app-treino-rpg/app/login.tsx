@@ -1,8 +1,30 @@
-import { Color } from "expo-router";
-import { StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { Color, router } from "expo-router";
+import { Alert, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useState } from "react";
+
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from "firebase/auth";
+import { auth } from "../src/config/firebase"
+
 
 export default function Login() {
+    const [email, setEmail] = useState('')
+    const [senha, setSenha] = useState('')
+    const [modoCadastro, setModoCadastro] = useState(false)
+    
+    async function LoginCadastro(){
+        try {
+            if (modoCadastro === true){
+                await createUserWithEmailAndPassword(auth, email, senha)
+                router.replace('/onboarding')
+            }else{
+                await signInWithEmailAndPassword(auth, email, senha)
+                router.replace('/(tabs)')
+            }
+        } catch (error: any) {
+             Alert.alert('erro', error.message)
+        }
+    }
     return (
         <SafeAreaView style={styles.safeArea}>
             <View style={styles.container}>
@@ -11,9 +33,14 @@ export default function Login() {
                 </Text>
 
                 <TextInput
+                
                     style={styles.input}
                     placeholder="Digite seu email"
                     placeholderTextColor={'white'}
+                    value={email}
+                    onChangeText={setEmail}
+                    keyboardType="email-address"
+                    autoCapitalize="none"
 
                 />
                 <TextInput
@@ -21,11 +48,19 @@ export default function Login() {
                     placeholder="Digite sua senha"
                     secureTextEntry
                     placeholderTextColor={'white'}
+                    value={senha}
+                    onChangeText={setSenha}
+
                 />
 
-                <TouchableOpacity style={styles.button}>
+                <TouchableOpacity style={styles.button} onPress={LoginCadastro}>
                     <Text style={{ color: 'white', fontSize:16 }}>
-                        Entrar
+                        {modoCadastro ? 'Cadastrar': 'Login'}
+                    </Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.buttonC} onPress={() => setModoCadastro(!modoCadastro)}>
+                    <Text style={{ color: 'white', fontSize:16 }}>
+                        {modoCadastro ? 'Já tem conta? Faça Login' : 'Não tem conta? Cadastre-se'}
                     </Text>
                 </TouchableOpacity>
             </View>
@@ -72,6 +107,18 @@ const styles = StyleSheet.create({
         marginTop: 32,
         alignItems: 'center',
         backgroundColor: '#7d00f1d8',
+        padding: 20,
+        borderWidth: 2,
+        borderRadius: 12,
+        borderColor: '#A1A1AA',
+        paddingHorizontal: 12,
+        width: '65%'
+        
+    },
+    buttonC: {
+        marginTop: 32,
+        alignItems: 'center',
+        backgroundColor: '#3f3f3f',
         padding: 20,
         borderWidth: 2,
         borderRadius: 12,

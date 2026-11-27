@@ -7,7 +7,7 @@ export default function App(){
         <View style = {styles.header}>
            <Text>
                  <Pressable onPress={() => router.replace('/login')}>
-        <Text>Sair / Ir para Login</Text>
+        <Text>Sair / Ir para Login </Text>
       </Pressable>
            </Text>
         </View>
