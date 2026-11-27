@@ -11,11 +11,8 @@ export default function RootLayout() {
           contentStyle: { backgroundColor: '#121214' },
         }}
       >
-        
-        <Stack.Screen name="(tabs)" />
-
-        
         <Stack.Screen name="login" />
+        <Stack.Screen name="(tabs)" />
         <Stack.Screen name="onboarding" />
         <Stack.Screen name="treino_ativo" />
       </Stack>
