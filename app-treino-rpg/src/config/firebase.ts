@@ -1,6 +1,12 @@
+import { initializeApp, getApps, getApp } from 'firebase/app';
+import { getFirestore } from 'firebase/firestore';
+// @ts-ignore
+import { getAuth, initializeAuth, getReactNativePersistence, Auth } from 'firebase/auth';
+import ReactNativeAsyncStorage from '@react-native-async-storage/async-storage';
+
 const firebaseConfig = {
   apiKey: "AIzaSyDxXznEZ6xFAlK-yUjPRGZER2DI5tdfidc",
-  authDomain: "app-academia-rpg.firebaseapp.com",
+  authDomain: "://firebaseapp.com",
   projectId: "app-academia-rpg",
   storageBucket: "app-academia-rpg.firebasestorage.app",
   messagingSenderId: "1073609413682",
@@ -8,12 +14,17 @@ const firebaseConfig = {
   measurementId: "G-MC1YWF6HSZ"
 };
 
-import { initializeApp, getApps, getApp } from 'firebase/app';
-import { getFirestore } from 'firebase/firestore';
-import { getAuth } from 'firebase/auth'; 
-
-
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
 export const db = getFirestore(app);
-export const auth = getAuth(app);
+
+let auth: Auth;
+try {
+  auth = initializeAuth(app, {
+    persistence: getReactNativePersistence(ReactNativeAsyncStorage),
+  });
+} catch {
+  auth = getAuth(app);
+}
+
+export { auth };

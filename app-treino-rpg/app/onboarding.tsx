@@ -1,11 +1,9 @@
-import { collection, doc, getDocs, query, setDoc, where } from "firebase/firestore";
-import { useState } from "react";
+import { Stack, useRouter } from "expo-router";
+import { collection, doc, getDoc, getDocs, query, setDoc, updateDoc, where } from "firebase/firestore";
+import { useEffect, useState } from "react";
 import { Alert, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { auth, db } from "../src/config/firebase";
-import { router, useRouter } from "expo-router";
-
-
 
 const regrasDivisao: Record<number, { titulo: string; grupos: string[]; offset?: number }[]> = {
     2: [
@@ -46,7 +44,7 @@ const regrasDivisao: Record<number, { titulo: string; grupos: string[]; offset?:
         {
             titulo: 'Treino C - Upper 2 (Superiores)',
             grupos: ['peito', 'costas', 'ombros', 'biceps', 'triceps'],
-            offset: 3, // Pula os 3 primeiros exercícios para variar o treino
+            offset: 3,
         },
         {
             titulo: 'Treino D - Lower 2 (Inferiores & Core)',
@@ -119,24 +117,43 @@ function embaralhar<T>(lista: T[]): T[] {
     return copia;
 }
 
-
 export default function Onboarding() {
-    const router = useRouter()
+    const router = useRouter();
     const [nome, setNome] = useState('');
+    const [nomeAntigo, setNomeAntigo] = useState('');
+    const [jaTemCadastro, setJaTemCadastro] = useState(false);
+
     const [dias, setDias] = useState(3);
-    const opcoesDias = [2, 3, 4, 5, 6];
+    const opcoesDias = [2, 3, 4, 5, 6]; 
     const [incluirCalistenia, setIncluirCalistenia] = useState(true);
     const toggleSwitch = () => setIncluirCalistenia(previousState => !previousState);
 
+    useEffect(() => {
+        async function verificarPerfil() {
+            const uid = auth.currentUser?.uid;
+            if (!uid) return;
+
+            const docAtual = await getDoc(doc(db, 'usuarios', uid));
+            if (docAtual.exists()) {
+                const dados = docAtual.data();
+                setJaTemCadastro(true);
+                setNomeAntigo(dados.nome || '');
+                if (dados.diasPorSemana) {
+                    setDias(dados.diasPorSemana);
+                }
+            }
+        }
+        verificarPerfil();
+    }, []);
 
     async function GerarSalvar() {
-
         try {
-            if (!nome.trim()) {
-                Alert.alert('digite um nome para seu personagem')
-                return
+            if (!jaTemCadastro && !nome.trim()) {
+                Alert.alert('Atenção', 'Digite um nome para seu personagem');
+                return;
             }
-            const exerciciosRef = collection(db, 'exercicios')
+
+            const exerciciosRef = collection(db, 'exercicios');
             const consulta = incluirCalistenia === false
                 ? query(exerciciosRef, where('modalidade', '==', 'musculacao'))
                 : exerciciosRef;
@@ -148,10 +165,7 @@ export default function Onboarding() {
                 ...doc.data(),
             }));
 
-
-
-
-            const divisaoEscolhida = regrasDivisao[dias]
+            const divisaoEscolhida = regrasDivisao[dias];
 
             const treinosGerados = divisaoEscolhida.map((dia) => {
                 const filtrados = exerciciosDisponiveis.filter((ex: any) =>
@@ -165,37 +179,54 @@ export default function Onboarding() {
                         nome: ex.nome,
                         seriesPlanejadas: 3,
                         xpBase: ex.xpBase,
-                        bonusDificil: ex.bonusDificil,
+                        bonusDificil: ex.bonusDificil || 0,
                         distribuicao: ex.distribuicao,
                     }));
 
                 return { titulo: dia.titulo, exercicios: exerciciosDoDia };
             });
 
-            const uid = auth.currentUser?.uid
+            const uid = auth.currentUser?.uid;
             if (!uid) {
-                Alert.alert('sessão expirou faça login novamente')
-                return
+                Alert.alert('Erro', 'Sessão expirou, faça login novamente');
+                return;
             }
 
-            await setDoc(doc(db, 'usuarios', uid), {
-                nome: nome,
-                nivel: 1,
-                xpAtual: 0,
-                xpProximoNivel: 100,
-                diasPorSemana: dias,
-                atributos: { peito: 0, costas: 0, quadriceps: 0, posteriores: 0, gluteos: 0, panturrilha: 0, ombros: 0, biceps: 0, triceps: 0, core: 0 },
-                treinos: treinosGerados
-            });
+            const nomeFinal = nome.trim() ? nome.trim() : nomeAntigo;
 
-            router.replace('/(tabs)')
+            const usuarioRef = doc(db, 'usuarios', uid);
+            const docAtual = await getDoc(usuarioRef);
 
+            if (docAtual.exists()) {
+                await updateDoc(usuarioRef, {
+                    nome: nomeFinal,
+                    diasPorSemana: dias,
+                    treinos: treinosGerados,
+                });
+            } else {
+                await setDoc(doc(db, 'usuarios', uid), {
+                    nome: nomeFinal,
+                    nivel: 1,
+                    xpAtual: 0,
+                    xpProximoNivel: 100,
+                    diasPorSemana: dias,
+                    atributos: {
+                        peito: 0,
+                        costas: 0,
+                        quadriceps: 0,
+                        posteriores: 0,
+                        gluteos: 0,
+                        panturrilha: 0,
+                        ombros: 0,
+                        biceps: 0,
+                        triceps: 0,
+                        core: 0,
+                    },
+                    treinos: treinosGerados,
+                });
+            }
 
-
-
-
-
-
+            router.replace('/(tabs)');
         } catch (error: any) {
             Alert.alert("Erro ao buscar exercícios:", error.message);
         }
@@ -203,11 +234,24 @@ export default function Onboarding() {
 
     return (
         <SafeAreaView style={styles.container}>
+            <Stack.Screen
+                options={{
+                    headerShown: jaTemCadastro,
+                    title: 'Alterar Divisão',
+                    headerStyle: { backgroundColor: '#121214' },
+                    headerTintColor: '#FFF',
+                }}
+            />
+
             <Text style={styles.titulo}>Treino Quest</Text>
 
             <TextInput
                 style={styles.input}
-                placeholder="Qual o nome do seu Personagem?"
+                placeholder={
+                    jaTemCadastro
+                        ? `Alterar nome do personagem? (Atual: ${nomeAntigo})`
+                        : "Qual o nome do seu Personagem?"
+                }
                 value={nome}
                 onChangeText={setNome}
                 placeholderTextColor={'#A1A1AA'}
@@ -216,7 +260,7 @@ export default function Onboarding() {
             <Text style={styles.tituloh2}>Quantos Dias na semana você pode treinar?</Text>
 
             <View style={styles.rowDias}>
-                {opcoesDias.map((item: any) => {
+                {opcoesDias.map((item) => {
                     const estaSelecionado = dias === item;
                     return (
                         <TouchableOpacity
@@ -234,24 +278,22 @@ export default function Onboarding() {
             </View>
 
             <View style={styles.rowSwitch}>
-                <Text style={styles.textoSwitch}>Incluir Calistenia?</Text>
-                <Switch
-                    trackColor={{ false: '#3f3f46', true: '#7d00f1' }}
-                    thumbColor={incluirCalistenia ? '#ffffff' : '#A1A1AA'}
-                    onValueChange={toggleSwitch}
-                    value={incluirCalistenia}
-                />
-            </View>
+    <Text style={styles.textoSwitch}>Incluir Calistenia?</Text>
+    <Switch
+        trackColor={{ false: '#3F3F46', true: '#7d00f1' }}
+        thumbColor={incluirCalistenia ? '#FFF' : '#A1A1AA'}
+        onValueChange={toggleSwitch}
+        value={incluirCalistenia}
+    />
+</View>
 
-            <View >
-                <TouchableOpacity style={styles.Pbutton}
-                    onPress={GerarSalvar}
-                >
-                    <Text style={styles.Tbutton}>
-                        Gerar Treino & Começar
-                    </Text>
-                </TouchableOpacity>
-            </View>
+<View>
+    <TouchableOpacity style={styles.Pbutton} onPress={GerarSalvar}>
+        <Text style={styles.Tbutton}>
+            {jaTemCadastro ? 'Salvar Alterações' : 'Gerar Treino & Começar'}
+        </Text>
+    </TouchableOpacity>
+</View>
         </SafeAreaView>
     );
 }
@@ -264,85 +306,88 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
     },
     titulo: {
-        color: 'white',
-        fontSize: 36,
+        color: '#FFFFFF',
+        fontSize: 32,
         fontWeight: 'bold',
         textAlign: 'center',
-        marginBottom: 32,
+        marginBottom: 28,
+        letterSpacing: 0.5,
     },
     input: {
-        backgroundColor: '#27272A',
-        borderWidth: 2,
+        backgroundColor: '#202024',
+        borderWidth: 1.5,
         borderColor: '#7d00f1',
         borderRadius: 12,
         textAlign: 'center',
-        padding: 16,
-        color: 'white',
+        paddingVertical: 16,
+        paddingHorizontal: 16,
+        color: '#FFFFFF',
         fontSize: 16,
     },
     tituloh2: {
-        color: 'white',
+        color: '#E4E4E7',
         marginTop: 28,
         marginBottom: 14,
-        fontSize: 18,
+        fontSize: 16,
         fontWeight: '600',
     },
     rowDias: {
         flexDirection: 'row',
         justifyContent: 'space-between',
-        gap: 8,
+        gap: 10,
     },
     cardsDias: {
         flex: 1,
         paddingVertical: 16,
-        borderWidth: 2,
+        borderWidth: 1,
         borderRadius: 12,
-        borderColor: '#A1A1AA',
-        backgroundColor: '#27272A',
+        borderColor: '#323238',
+        backgroundColor: '#202024',
         alignItems: 'center',
         justifyContent: 'center',
     },
     cardSelecionado: {
+        borderWidth: 1.5,
         borderColor: '#7d00f1',
-        backgroundColor: '#7d00f133',
+        backgroundColor: '#7d00f126',
     },
     textoCard: {
-        color: 'white',
-        fontSize: 16,
+        color: '#FFFFFF',
+        fontSize: 17,
         fontWeight: 'bold',
     },
     rowSwitch: {
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 12,
-        marginTop: 28,
-        alignSelf: 'center'
+        justifyContent: 'space-between',
+        backgroundColor: '#202024',
+        borderWidth: 1,
+        borderColor: '#323238',
+        borderRadius: 12,
+        paddingVertical: 14,
+        paddingHorizontal: 18,
+        marginTop: 24,
+        width: '100%',
     },
     textoSwitch: {
-        color: 'white',
-        fontSize: 18,
+        color: '#FFFFFF',
+        fontSize: 16,
         fontWeight: '600',
-
     },
     Pbutton: {
-
-        backgroundColor: '#7d00f133',
+        backgroundColor: '#7d00f1',
         marginTop: 28,
-        padding: 20,
-        borderWidth: 2,
+        paddingVertical: 18,
+        paddingHorizontal: 16,
         borderRadius: 12,
-        borderColor: '#A1A1AA',
-        paddingHorizontal: 12,
-        width: '65%',
+        width: '100%',
         alignItems: 'center',
         justifyContent: 'center',
-        alignSelf: 'center'
+        alignSelf: 'center',
     },
     Tbutton: {
-        color: 'white',
-        fontSize: 16
-    }
-
-
-
+        color: '#FFFFFF',
+        fontSize: 16,
+        fontWeight: 'bold',
+    },
 });

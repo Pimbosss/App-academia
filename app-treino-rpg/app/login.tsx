@@ -1,71 +1,107 @@
-import { Color, router } from "expo-router";
-import { Alert, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { useState } from "react";
-
+import { router } from "expo-router";
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from "firebase/auth";
-import { auth } from "../src/config/firebase"
-
+import { useState } from "react";
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { auth } from "../src/config/firebase";
 
 export default function Login() {
-    const [email, setEmail] = useState('')
-    const [senha, setSenha] = useState('')
-    const [modoCadastro, setModoCadastro] = useState(false)
-    
-    async function LoginCadastro(){
+    const [email, setEmail] = useState('');
+    const [senha, setSenha] = useState('');
+    const [modoCadastro, setModoCadastro] = useState(false);
+    const [carregando, setCarregando] = useState(false);
+
+    async function LoginCadastro() {
+        if (!email.trim() || !senha.trim()) {
+            Alert.alert('Atenção', 'Preencha seu e-mail e senha.');
+            return;
+        }
+
+        setCarregando(true);
         try {
-            if (modoCadastro === true){
-                await createUserWithEmailAndPassword(auth, email, senha)
-                router.replace('/onboarding')
-            }else{
-                await signInWithEmailAndPassword(auth, email, senha)
-                router.replace('/(tabs)')
+            if (modoCadastro) {
+                await createUserWithEmailAndPassword(auth, email.trim(), senha);
+                router.replace('/onboarding');
+            } else {
+                await signInWithEmailAndPassword(auth, email.trim(), senha);
+                router.replace('/(tabs)');
             }
         } catch (error: any) {
-             Alert.alert('erro', error.message)
+            Alert.alert('Erro', error.message);
+        } finally {
+            setCarregando(false);
         }
     }
+
     return (
         <SafeAreaView style={styles.safeArea}>
-            <View style={styles.container}>
-                <Text style={styles.titulo}>
-                    Treino Quest
-                </Text>
+            <KeyboardAvoidingView
+                style={styles.container}
+                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            >
+                <View style={styles.headerBox}>
+                    <View style={styles.badgeLogo}>
+                        <Text style={styles.badgeLogoTexto}>RPG FITNESS</Text>
+                    </View>
+                    <Text style={styles.titulo}>Treino Quest</Text>
+                    <Text style={styles.subtitulo}>
+                        {modoCadastro
+                            ? 'Crie seu personagem e comece sua jornada'
+                            : 'Entre para continuar sua evolução'}
+                    </Text>
+                </View>
 
-                <TextInput
-                
-                    style={styles.input}
-                    placeholder="Digite seu email"
-                    placeholderTextColor={'white'}
-                    value={email}
-                    onChangeText={setEmail}
-                    keyboardType="email-address"
-                    autoCapitalize="none"
+                <View style={styles.formBox}>
+                    <Text style={styles.labelInput}>E-MAIL</Text>
+                    <TextInput
+                        style={styles.input}
+                        placeholder="seu@email.com"
+                        placeholderTextColor={'#71717A'}
+                        value={email}
+                        onChangeText={setEmail}
+                        keyboardType="email-address"
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                    />
 
-                />
-                <TextInput
-                    style={styles.input}
-                    placeholder="Digite sua senha"
-                    secureTextEntry
-                    placeholderTextColor={'white'}
-                    value={senha}
-                    onChangeText={setSenha}
+                    <Text style={styles.labelInput}>SENHA</Text>
+                    <TextInput
+                        style={styles.input}
+                        placeholder="••••••••"
+                        secureTextEntry
+                        placeholderTextColor={'#71717A'}
+                        value={senha}
+                        onChangeText={setSenha}
+                    />
 
-                />
+                    <TouchableOpacity
+                        style={[styles.button, carregando && styles.buttonDisabled]}
+                        onPress={LoginCadastro}
+                        disabled={carregando}
+                    >
+                        {carregando ? (
+                            <ActivityIndicator color="#FFF" />
+                        ) : (
+                            <Text style={styles.textoBotaoPrimario}>
+                                {modoCadastro ? 'Criar Conta' : 'Entrar'}
+                            </Text>
+                        )}
+                    </TouchableOpacity>
+                </View>
 
-                <TouchableOpacity style={styles.button} onPress={LoginCadastro}>
-                    <Text style={{ color: 'white', fontSize:16 }}>
-                        {modoCadastro ? 'Cadastrar': 'Login'}
+                <TouchableOpacity
+                    style={styles.buttonC}
+                    onPress={() => setModoCadastro(!modoCadastro)}
+                    disabled={carregando}
+                >
+                    <Text style={styles.textoBotaoSecundario}>
+                        {modoCadastro ? 'Já tem uma conta? ' : 'Não tem uma conta? '}
+                        <Text style={styles.textoDestaque}>
+                            {modoCadastro ? 'Faça Login' : 'Cadastre-se'}
+                        </Text>
                     </Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.buttonC} onPress={() => setModoCadastro(!modoCadastro)}>
-                    <Text style={{ color: 'white', fontSize:16 }}>
-                        {modoCadastro ? 'Já tem conta? Faça Login' : 'Não tem conta? Cadastre-se'}
-                    </Text>
-                </TouchableOpacity>
-            </View>
-
-
+            </KeyboardAvoidingView>
         </SafeAreaView>
     );
 }
@@ -79,52 +115,92 @@ const styles = StyleSheet.create({
         flex: 1,
         backgroundColor: '#121214',
         justifyContent: 'center',
+        paddingHorizontal: 24,
+    },
+    headerBox: {
         alignItems: 'center',
+        marginBottom: 32,
+    },
+    badgeLogo: {
+        backgroundColor: '#7d00f126',
+        borderWidth: 1,
+        borderColor: '#7d00f1',
+        paddingHorizontal: 12,
+        paddingVertical: 4,
+        borderRadius: 8,
+        marginBottom: 12,
+    },
+    badgeLogoTexto: {
+        color: '#D8B4FE',
+        fontSize: 11,
+        fontWeight: 'bold',
+        letterSpacing: 1.5,
     },
     titulo: {
-        color: 'white',
-        fontSize: 36,
+        color: '#FFFFFF',
+        fontSize: 34,
         fontWeight: 'bold',
-        marginBottom: 32,
-
-
+        marginBottom: 6,
+    },
+    subtitulo: {
+        color: '#A1A1AA',
+        fontSize: 14,
+        textAlign: 'center',
+    },
+    formBox: {
+        backgroundColor: '#202024',
+        borderWidth: 1,
+        borderColor: '#323238',
+        borderRadius: 16,
+        padding: 20,
+    },
+    labelInput: {
+        color: '#A1A1AA',
+        fontSize: 11,
+        fontWeight: 'bold',
+        letterSpacing: 1,
+        marginBottom: 8,
     },
     input: {
-        width: '85%',
-        marginBottom: 12,
-        borderWidth: 2,
-        borderColor: '#A1A1AA',
+        width: '100%',
+        marginBottom: 16,
+        borderWidth: 1,
+        borderColor: '#323238',
         borderRadius: 12,
-        paddingHorizontal: 12,
-        paddingVertical: 20,
-        color: 'white',
-        textAlign: 'center',
-        backgroundColor: '#3f3f3f',
-        fontSize:16
-
+        paddingHorizontal: 16,
+        paddingVertical: 14,
+        color: '#FFFFFF',
+        backgroundColor: '#121214',
+        fontSize: 15,
     },
     button: {
-        marginTop: 32,
+        marginTop: 8,
         alignItems: 'center',
-        backgroundColor: '#7d00f1d8',
-        padding: 20,
-        borderWidth: 2,
+        justifyContent: 'center',
+        backgroundColor: '#7d00f1',
+        paddingVertical: 16,
         borderRadius: 12,
-        borderColor: '#A1A1AA',
-        paddingHorizontal: 12,
-        width: '65%'
-        
+        width: '100%',
+    },
+    buttonDisabled: {
+        opacity: 0.7,
+    },
+    textoBotaoPrimario: {
+        color: '#FFFFFF',
+        fontSize: 16,
+        fontWeight: 'bold',
     },
     buttonC: {
-        marginTop: 32,
+        marginTop: 24,
         alignItems: 'center',
-        backgroundColor: '#3f3f3f',
-        padding: 20,
-        borderWidth: 2,
-        borderRadius: 12,
-        borderColor: '#A1A1AA',
-        paddingHorizontal: 12,
-        width: '65%'
-        
-    }
+        paddingVertical: 12,
+    },
+    textoBotaoSecundario: {
+        color: '#A1A1AA',
+        fontSize: 14,
+    },
+    textoDestaque: {
+        color: '#C084FC',
+        fontWeight: 'bold',
+    },
 });

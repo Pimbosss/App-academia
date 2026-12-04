@@ -13,7 +13,14 @@ export default function RootLayout() {
       >
         <Stack.Screen name="login" />
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="onboarding" />
+        <Stack.Screen name="onboarding" 
+        options={{headerShown: true,
+          title: 'Alterar Treino',
+          headerTintColor:'white',
+          headerBackTitle: 'Voltar',
+          contentStyle: { backgroundColor: '#ffffff' }
+        }}
+        />
         <Stack.Screen name="treino_ativo" />
       </Stack>
     </>
