@@ -1,7 +1,27 @@
+import { Platform } from 'expo';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 import {SafeAreaProvider} from 'react-native-safe-area-context';
 export default function RootLayout() {
+
+  useEffect(() => {
+  if (Platform.OS === 'web') {
+    document.documentElement.style.backgroundColor = '#121214';
+    document.body.style.backgroundColor = '#121214';
+
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', '#121214');
+    } else {
+      const meta = document.createElement('meta');
+      meta.name = 'theme-color';
+      meta.content = '#121214';
+      document.head.appendChild(meta);
+    }
+  }
+}, []);
+
   return (
     <SafeAreaProvider>
     <>
