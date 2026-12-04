@@ -2,7 +2,7 @@ import { router, useFocusEffect } from "expo-router";
 import { signOut } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Alert, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, Alert, Platform, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { auth, db } from "../../src/config/firebase";
 
@@ -65,11 +65,11 @@ export default function Perfil() {
 
     return (
         <SafeAreaView style={styles.container}>
-            
+
             <View>
                 <Text style={styles.headerTitulo}>Ficha do Jogador</Text>
 
-                
+
                 <View style={styles.cardPerfil}>
                     <View style={styles.rowTopoPerfil}>
                         <View style={styles.avatar}>
@@ -86,7 +86,7 @@ export default function Perfil() {
                         </View>
                     </View>
 
-                    
+
                     <View style={styles.secaoXp}>
                         <View style={styles.rowLabelsXp}>
                             <Text style={styles.labelXp}>EXPERIÊNCIA</Text>
@@ -105,7 +105,7 @@ export default function Perfil() {
                     </View>
                 </View>
 
-                
+
                 <View style={styles.rowStats}>
                     <View style={styles.statBox}>
                         <Text style={styles.statValor}>{jogador.diasPorSemana || 0}x</Text>
@@ -119,7 +119,7 @@ export default function Perfil() {
                 </View>
             </View>
 
-            
+
             <View style={styles.areaBotoes}>
                 <TouchableOpacity
                     style={styles.bMudarTreino}
@@ -145,9 +145,9 @@ const styles = StyleSheet.create({
     },
     container: {
         flex: 1,
-        backgroundColor: "#121214",
+        backgroundColor: '#121214',
         paddingHorizontal: 20,
-        paddingVertical: 16,
+        paddingTop: Platform.OS === 'web' ? 48 : 16,
         justifyContent: 'space-between',
     },
     headerTitulo: {

@@ -2,7 +2,7 @@ import { router, useFocusEffect } from "expo-router";
 import { onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import React, { useCallback, useState } from "react";
-import { ActivityIndicator, Alert, FlatList, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, Alert, FlatList, Platform, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { auth, db } from "../../src/config/firebase";
 
@@ -130,8 +130,9 @@ export default function App() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#121214',
-        paddingHorizontal: 20,
+  backgroundColor: '#121214',
+  paddingHorizontal: 20,
+  paddingTop: Platform.OS === 'web' ? 48 : 16,
     },
     headerTitulo: {
         color: '#FFFFFF',

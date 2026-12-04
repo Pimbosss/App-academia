@@ -1,6 +1,6 @@
 import { useFocusEffect, router } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { auth, db } from "../../src/config/firebase";
 import { doc, getDoc } from "firebase/firestore";
@@ -169,8 +169,9 @@ const styles = StyleSheet.create({
   },
   container: {
     flex: 1,
-    backgroundColor: "#121214",
-    paddingHorizontal: 20,
+  backgroundColor: '#121214',
+  paddingHorizontal: 20,
+  paddingTop: Platform.OS === 'web' ? 48 : 16,
   },
   titulo: {
     color: "#FFFFFF",
