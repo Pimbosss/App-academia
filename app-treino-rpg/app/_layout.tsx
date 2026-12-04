@@ -9,6 +9,13 @@ export default function RootLayout() {
   if (Platform.OS === 'web') {
     document.documentElement.style.backgroundColor = '#121214';
     document.body.style.backgroundColor = '#121214';
+    document.body.style.height = '100dvh';
+    document.body.style.overflow = 'hidden';
+
+    const root = document.getElementById('root');
+    if (root) {
+      root.style.height = '100dvh';
+    }
 
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
